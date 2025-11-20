@@ -1,21 +1,18 @@
 from torch.utils.data import DataLoader
-from torchvision import transforms
+from torchvision.transforms import Compose, Resize, ToTensor, Normalize
 import torch
 from model import Resnet18
 from loss import CrossEntropyLoss
 from dataset import BoldClassifyDataset
 
-#transform
-normalize = transforms.Normalize(
-            mean=[0.4914, 0.4822, 0.4465],
-            std=[0.2023, 0.1994, 0.2010],
-        )
-
-# define transforms
-transform = transforms.Compose([
-        transforms.Resize((224,224)),
-        transforms.ToTensor(),
-        normalize,
+# transforms
+transform = Compose([
+            Resize((224,224)),
+            ToTensor(),
+            Normalize(
+                mean=[0.4914, 0.4822, 0.4465],
+                std=[0.2023, 0.1994, 0.2010],
+            )
 ])
 
 #dataloader
@@ -31,26 +28,19 @@ criterion = CrossEntropyLoss()
 optimizer = torch.optim.SGD(model.parameters(), lr=0.005, weight_decay = 0.001, momentum = 0.9)  
 
 #train loop
-import gc
 total_step = len(train_loader)
 num_epochs = 10
 for epoch in range(num_epochs):
     for i, (images, labels) in enumerate(train_loader):  
-        #Move tensors to the configured device
         images = images.to(device)
         labels = labels.to(device)
 
-        #Forward pass
         outputs = model(images)
         loss = criterion(outputs, labels)
 
-        #Backward and optimize
         optimizer.zero_grad()
         loss.backward()
         optimizer.step()
-        del images, labels, outputs
-        torch.cuda.empty_cache()
-        gc.collect()
 
     print ('Epoch [{}/{}], Loss: {:.4f}' 
                     .format(epoch+1, num_epochs, loss.item()))
